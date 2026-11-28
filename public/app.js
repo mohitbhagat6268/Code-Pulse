@@ -249,6 +249,11 @@ function exportReport(format) {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  if (!isLocalhost) {
+    const ollamaOption = document.querySelector('#aiProvider option[value="ollama"]');
+    if (ollamaOption) ollamaOption.remove();
+  }
+
   const params = new URLSearchParams(window.location.search);
   const folder = params.get("folder");
   if (folder) {
