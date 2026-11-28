@@ -47,8 +47,7 @@ async function analyzeWithOllama(prompt, model = "qwen2.5-coder:3b") {
   const data = await res.json();
   return JSON.parse(data.response);
 }
-
-async function analyzeWithGemini(prompt) {
+async function analyzeWithGemini(prompt, model = "gemini-3.5-flash-lite") {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error("GEMINI_API_KEY is missing in CodePulse's .env file.");
@@ -83,7 +82,7 @@ export async function analyzeFileWithAI(fullPath, provider = "gemini", model = "
   const prompt = buildPrompt(code);
 
   if (provider === "ollama") {
-    return analyzeWithOllama(prompt, ollamaModel);
+    return analyzeWithOllama(prompt, model || "qwen2.5-coder:3b");
   }
-  return analyzeWithGemini(prompt);
+  return analyzeWithGemini(prompt, model);
 }
