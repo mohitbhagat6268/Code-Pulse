@@ -31,6 +31,7 @@
         placeholder="Select or paste a local project folder path"
       />
       <button onclick="browseFolder()" class="btn btn-secondary">Browse</button>
+      <input id="browserFolderInput" type="file" webkitdirectory multiple class="hidden" onchange="handleBrowserFolder(event)" />
       <button onclick="runScan()" class="btn btn-primary">Scan Folder</button>
     </div>
 

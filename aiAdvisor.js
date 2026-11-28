@@ -78,8 +78,8 @@ async function analyzeWithGemini(prompt) {
   }
 }
 
-export async function analyzeFileWithAI(fullPath, provider = "gemini", ollamaModel = "qwen2.5-coder:3b") {
-  const code = fs.readFileSync(fullPath, "utf-8").slice(0, 12000);
+export async function analyzeFileWithAI(fullPath, provider = "gemini", ollamaModel = "qwen2.5-coder:3b", codeOverride = null) {
+  const code = (codeOverride !== null ? codeOverride : fs.readFileSync(fullPath, "utf-8")).slice(0, 12000);
   const prompt = buildPrompt(code);
 
   if (provider === "ollama") {

@@ -188,3 +188,87 @@ export async function scanProject(folderPath) {
     hygieneWarnings
   };
 }
+export async function scanUploadedFiles(uploadedFiles) {
+  const secrets = [];
+  const issues = [];
+  const hygieneWarnings = [];
+
+  const gitignoreFile = uploadedFiles.find((f) => f.relPath.endsWith(".gitignore"));
+  if (!gitignoreFile) {
+    hygieneWarnings.push("No .gitignore file found. Your .env and node_modules could be accidentally pushed to Git.");
+  } else if (!gitignoreFile.content.includes(".env")) {
+    hygieneWarnings.push(".env is NOT listed in .gitignore. Add it immediately to prevent leaking secrets.");
+  }
+
+  for (const { relPath, content } of uploadedFiles) {
+    if (relPath.endsWith(".gitignore")) continue;
+    const lines = content.split("\n");
+
+    lines.forEach((line, index) => {
+      const lineNum = index + 1;
+
+      for (const rule of SECRET_RULES) {
+        rule.regex.lastIndex = 0;
+        let match;
+        while ((match = rule.regex.exec(line)) !== null) {
+          const detectedValue = match[1] || match[0];
+          secrets.push({
+            file: relPath,
+            line: lineNum,
+            type: rule.name,
+            envName: rule.envName,
+            rawMatch: detectedValue,
+            snippet: line.trim().slice(0, 120),
+            readOnly: true
+          });
+        }
+      }
+
+      for (const rule of CODE_RULES) {
+        rule.regex.lastIndex = 0;
+        if (rule.regex.test(line)) {
+          issues.push({
+            file: relPath,
+            line: lineNum,
+            type: rule.name,
+            severity: rule.severity,
+            tip: rule.tip,
+            snippet: line.trim().slice(0, 120)
+          });
+        }
+      }
+    });
+
+    const ext = path.extname(relPath);
+    if ([".js", ".jsx", ".mjs", ".cjs"].includes(ext)) {
+      try {
+        const results = await eslint.lintText(content, { filePath: relPath });
+        for (const msg of results[0]?.messages || []) {
+          issues.push({
+            file: relPath,
+            line: msg.line || 1,
+            type: msg.ruleId ? `ESLint: ${msg.ruleId}` : "Syntax Error",
+            severity: msg.severity === 2 ? "high" : "medium",
+            tip: msg.message,
+            snippet: (lines[(msg.line || 1) - 1] || "").trim().slice(0, 120)
+          });
+        }
+      } catch {
+        // Skip unparseable files
+      }
+    }
+  }
+
+  let score = 100 - (secrets.length * 20) - (issues.length * 4) - (hygieneWarnings.length * 10);
+  score = Math.max(0, Math.min(100, score));
+
+  return {
+    folderPath: "Uploaded Browser Folder",
+    totalFilesScanned: uploadedFiles.length,
+    scannedFiles: uploadedFiles.map((f) => f.relPath).filter((p) => !p.endsWith(".gitignore")),
+    score,
+    secrets,
+    issues,
+    hygieneWarnings
+  };
+}

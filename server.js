@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import { scanProject } from "./scanner.js";
 import { moveSecretToEnv } from "./autofix.js";
 import { analyzeFileWithAI } from "./aiAdvisor.js";
+import { scanProject, scanUploadedFiles } from "./scanner.js";
 
 dotenv.config();
 
@@ -14,7 +15,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, ".env") });
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: "25mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 app.post("/api/scan", async (req, res) => {
@@ -36,11 +37,21 @@ app.post("/api/autofix", (req, res) => {
   }
 });
 
+app.post("/api/scan-uploaded", async (req, res) => {
+  try {
+    const { files } = req.body;
+    const report = await scanUploadedFiles(files || []);
+    res.json(report);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+});
+
 app.post("/api/ai-review", async (req, res) => {
   try {
-    const { folderPath, relPath, provider } = req.body;
-    const fullPath = path.join(folderPath, relPath);
-    const review = await analyzeFileWithAI(fullPath, provider);
+    const { folderPath, relPath, provider, code } = req.body;
+    const fullPath = code ? null : path.join(folderPath, relPath);
+    const review = await analyzeFileWithAI(fullPath, provider, "qwen2.5-coder:3b", code || null);
     res.json(review);
   } catch (err) {
     res.status(500).json({ error: err.message });

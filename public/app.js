@@ -1,5 +1,7 @@
+const isLocalhost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
 let currentFolder = "";
 let lastReport = null;
+let uploadedFilesMap = {};
 
 const escapeHtml = (str) =>
   String(str).replace(/[&<>"']/g, (m) => ({
@@ -11,12 +13,64 @@ const escapeHtml = (str) =>
   }[m]));
 
 async function browseFolder() {
-  const res = await fetch("/api/pick-folder");
-  const data = await res.json();
-  if (data.folderPath) {
-    document.getElementById("folderInput").value = data.folderPath;
-    runScan();
+  if (isLocalhost) {
+    const res = await fetch("/api/pick-folder");
+    const data = await res.json();
+    if (data.folderPath) {
+      document.getElementById("folderInput").value = data.folderPath;
+      runScan();
+    }
+  } else {
+    document.getElementById("browserFolderInput").click();
   }
+}
+
+async function handleBrowserFolder(event) {
+  const rawFiles = Array.from(event.target.files || []);
+  if (!rawFiles.length) return;
+
+  const ignoreDirs = ["node_modules/", ".git/", "dist/", "build/", ".next/", "coverage/"];
+  const allowedExts = [".js", ".jsx", ".ts", ".tsx", ".py", ".html", ".json", ".php", ".java", ".go"];
+  const ignoreFiles = ["package-lock.json", "yarn.lock", "pnpm-lock.yaml"];
+
+  const status = document.getElementById("statusMsg");
+  status.classList.remove("hidden");
+  status.textContent = "Reading and scanning selected folder...";
+
+  uploadedFilesMap = {};
+  const payloadFiles = [];
+
+  for (const file of rawFiles) {
+    const relPath = file.webkitRelativePath || file.name;
+    if (ignoreDirs.some((d) => relPath.includes(d))) continue;
+    if (ignoreFiles.includes(file.name)) continue;
+
+    const isGitignore = file.name === ".gitignore";
+    const hasAllowedExt = allowedExts.some((ext) => file.name.endsWith(ext));
+    if ((!hasAllowedExt && !isGitignore) || file.name.startsWith(".env")) continue;
+    if (file.size > 500_000) continue;
+
+    const content = await file.text();
+    payloadFiles.push({ relPath, content });
+    uploadedFilesMap[relPath] = content;
+  }
+
+  document.getElementById("folderInput").value = rawFiles[0].webkitRelativePath.split("/")[0];
+
+  const res = await fetch("/api/scan-uploaded", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files: payloadFiles })
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    status.textContent = "Error: " + data.error;
+    return;
+  }
+
+  status.classList.add("hidden");
+  renderReport(data);
 }
 
 async function runScan() {
@@ -70,7 +124,10 @@ function renderReport(data) {
             <div class="item-title title-rose">${escapeHtml(s.type)} <span class="item-file">— ${escapeHtml(s.file)}:${s.line}</span></div>
             <pre class="code-block">${escapeHtml(s.snippet)}</pre>
           </div>
-          <button onclick='fixSecret(${JSON.stringify(s)})' class="btn btn-danger">Move to .env</button>
+          ${s.readOnly
+            ? `<span class="badge">Run locally to auto-fix</span>`
+            : `<button onclick='fixSecret(${JSON.stringify(s)})' class="btn btn-danger">Move to .env</button>`
+          }
         </div>
       `).join("")
     : `<p class="empty-ok">No exposed API keys found.</p>`;
@@ -112,7 +169,12 @@ async function runAIReview() {
   const res = await fetch("/api/ai-review", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ folderPath: currentFolder, relPath, provider })
+    body: JSON.stringify({
+      folderPath: currentFolder,
+      relPath,
+      provider,
+      code: isLocalhost ? null : uploadedFilesMap[relPath]
+    })
   });
   const data = await res.json();
 
