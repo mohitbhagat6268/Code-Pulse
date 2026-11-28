@@ -161,10 +161,14 @@ async function fixSecret(secretObj) {
 
 async function runAIReview() {
   const relPath = document.getElementById("fileSelect").value;
-  const provider = document.getElementById("aiProvider").value;
+  const selected = document.getElementById("aiProvider").value;
+  const isOllama = selected === "ollama";
+  const provider = isOllama ? "ollama" : "gemini";
+  const model = isOllama ? "qwen2.5-coder:3b" : selected.split(":")[1];
+
   const out = document.getElementById("aiOutput");
   out.classList.remove("hidden");
-  out.innerHTML = `<p class="item-file">Analyzing ${escapeHtml(relPath)} with ${provider === "ollama" ? "Ollama (Offline)" : "Gemini"}...</p>`;
+  out.innerHTML = `<p class="item-file">Analyzing ${escapeHtml(relPath)} with ${escapeHtml(model)}...</p>`;
 
   const res = await fetch("/api/ai-review", {
     method: "POST",
@@ -173,6 +177,7 @@ async function runAIReview() {
       folderPath: currentFolder,
       relPath,
       provider,
+      model,
       code: isLocalhost ? null : uploadedFilesMap[relPath]
     })
   });
@@ -200,7 +205,6 @@ async function runAIReview() {
     </div>
   `;
 }
-
 function exportReport(format) {
   if (!lastReport) return;
   const date = new Date().toLocaleString();

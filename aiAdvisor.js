@@ -60,7 +60,7 @@ async function analyzeWithGemini(prompt) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const response = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
+        model: model || "gemini-3.5-flash-lite",
         contents: prompt,
         config: { responseMimeType: "application/json" }
       });
@@ -78,7 +78,7 @@ async function analyzeWithGemini(prompt) {
   }
 }
 
-export async function analyzeFileWithAI(fullPath, provider = "gemini", ollamaModel = "qwen2.5-coder:3b", codeOverride = null) {
+export async function analyzeFileWithAI(fullPath, provider = "gemini", model = "gemini-3.5-flash-lite", codeOverride = null) {
   const code = (codeOverride !== null ? codeOverride : fs.readFileSync(fullPath, "utf-8")).slice(0, 12000);
   const prompt = buildPrompt(code);
 

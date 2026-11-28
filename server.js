@@ -47,9 +47,9 @@ app.post("/api/scan-uploaded", async (req, res) => {
 
 app.post("/api/ai-review", async (req, res) => {
   try {
-    const { folderPath, relPath, provider, code } = req.body;
+    const { folderPath, relPath, provider, model, code } = req.body;
     const fullPath = code ? null : path.join(folderPath, relPath);
-    const review = await analyzeFileWithAI(fullPath, provider, "qwen2.5-coder:3b", code || null);
+    const review = await analyzeFileWithAI(fullPath, provider, model || "gemini-3.5-flash-lite", code || null);
     res.json(review);
   } catch (err) {
     res.status(500).json({ error: err.message });
