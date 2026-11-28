@@ -1,6 +1,6 @@
 # CodePulse — Local-First Code & Security Auditor
 
-**Live / Deployed Link:** [https://your-deployed-link.vercel.app](https://your-deployed-link.vercel.app)  
+**Live / Deployed Link:** [https://code-checker-ai.onrender.com/](https://code-checker-ai.onrender.com/)  
 *(Note: Because CodePulse scans local folders directly on your machine, run it locally via CLI for full filesystem access.)*
 
 ---
