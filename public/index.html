@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodePulse — Local Code & Security Auditor</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1 class="brand-title">CodePulse</h1>
+        <p class="brand-subtitle">Local-first code auditor, secret scanner & AI refactor advisor</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <button id="exportMdBtn" onclick="exportReport('md')" class="btn btn-secondary hidden">Export .md</button>
+        <button id="exportHtmlBtn" onclick="exportReport('html')" class="btn btn-secondary hidden">Export .html</button>
+        <div id="scoreBadge" class="score-badge hidden">
+          <div class="score-label">Security Score</div>
+          <div id="scoreValue" class="score-value">--</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <input
+        id="folderInput"
+        class="input"
+        type="text"
+        placeholder="Select or paste a local project folder path"
+      />
+      <button onclick="browseFolder()" class="btn btn-secondary">Browse</button>
+      <button onclick="runScan()" class="btn btn-primary">Scan Folder</button>
+    </div>
+
+    <div id="statusMsg" class="status-msg hidden"></div>
+
+    <div id="results" class="results hidden">
+      <section id="hygieneSection" class="card card-warning hidden">
+        <h2 class="section-title title-warning">Security Hygiene Warnings</h2>
+        <ul id="hygieneList" class="hygiene-list"></ul>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title title-rose">Exposed API Keys & Secrets (<span id="secretCount">0</span>)</h2>
+        <div id="secretsList" class="list-stack"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title title-sky">Code Issues & Warnings (<span id="issueCount">0</span>)</h2>
+        <div id="issuesList" class="list-stack"></div>
+      </section>
+
+      <section class="card">
+        <h2 class="section-title title-purple">AI "Best Way to Code" Advisor</h2>
+        <div class="controls">
+          <select id="fileSelect" class="select"></select>
+          <select id="aiProvider" class="select" style="max-width: 210px;">
+            <option value="gemini">Gemini (Cloud)</option>
+            <option value="ollama">Ollama (100% Offline)</option>
+          </select>
+          <button onclick="runAIReview()" class="btn btn-purple">Suggest Better Code</button>
+        </div>
+        <div id="aiOutput" class="ai-output hidden"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
