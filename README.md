@@ -37,4 +37,4 @@ CodePulse combines all of these checks into a single, zero-setup local workflow:
    ```bash
    git clone [https://github.com/your-username/CodePulse.git](https://github.com/your-username/CodePulse.git)
    cd CodePulse
-   npm install#
+   npm install
