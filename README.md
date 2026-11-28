@@ -38,3 +38,14 @@ CodePulse combines all of these checks into a single, zero-setup local workflow:
    git clone [https://github.com/your-username/CodePulse.git](https://github.com/your-username/CodePulse.git)
    cd CodePulse
    npm install
+---
+
+## Using Ollama (100% Offline AI Mode)
+
+Because Ollama runs locally on your machine at `http://localhost:11434`, offline AI mode is available **only when running CodePulse locally** (it is automatically hidden on the deployed Render web app).
+
+### 1. Install Ollama & Pull the Coding Model
+1. Download and install [Ollama](https://ollama.com/).
+2. Pull the lightweight coding model used by CodePulse:
+   ```bash
+   ollama pull qwen2.5-coder:3b
